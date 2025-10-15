@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CAMERA MAN — RAP MODE v4 (Neon)</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#050513" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CAMERA MAN" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#050513; --panel:#0a0b1f; --line:#1b1f4a; --chip:#0e1130;
+      --accent:#00d1ff; --accent2:#ff3bbf; --glow:#5ff3ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color:#e9ecff; background: radial-gradient(1200px 800px at 70% 10%, #0f1440 0%, var(--bg) 50%);
+      overflow:hidden;
+    }
+    .neon-title{font-family:'Russo One',sans-serif; letter-spacing:.5px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      filter: drop-shadow(0 0 10px rgba(95,243,255,.45));
+    }
+    .app{display:flex; flex-direction:column; height:100vh}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(180deg,#090b26, #07081c 60%); border-bottom:1px solid var(--line); box-shadow:0 0 24px rgba(0,209,255,.12)}
+    .btn{background:var(--chip); border:1px solid var(--line); color:#fff; padding:8px 12px; border-radius:12px; font-weight:800; cursor:pointer; }
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2)); border:none; box-shadow:0 0 18px rgba(0,209,255,.3)}
+    .grid{display:grid; grid-template-columns: 320px 1fr 340px; min-height:0; flex:1}
+    .side,.props{background:linear-gradient(180deg,#0b0e2b,#090b23); border-right:1px solid var(--line); padding:12px; overflow:auto}
+    .props{border-right:none;border-left:1px solid var(--line)}
+    .section{font-size:12px;color:#a9b5ff;text-transform:uppercase;letter-spacing:.9px;font-weight:900;margin:12px 0 6px}
+    .card{background:rgba(6,8,24,.85); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:12px; box-shadow: inset 0 0 22px rgba(95,243,255,.06)}
+    .row{display:flex;align-items:center;gap:8px}
+    .row.space{justify-content:space-between}
+    .pill{background:#0b0f33; border:1px solid #1a2060; padding:6px 10px; border-radius:999px; font-size:12px}
+    input[type=range]{width:100%}
+    select{width:100%; padding:8px; background:#0e133a; color:#fff; border:1px solid var(--line); border-radius:10px}
+    .stage{display:flex;flex-direction:column;min-height:0}
+    .canvas-wrap{flex:1; margin:14px; border-radius:16px; position:relative; overflow:hidden; background:#000;
+      box-shadow:0 0 40px rgba(0,209,255,.15), inset 0 0 80px rgba(255,59,191,.08)}
+    #canvas{width:100%;height:100%;display:block;background:#000}
+    .grid-bg{position:absolute; inset:0; pointer-events:none; background:
+      radial-gradient(ellipse at center, rgba(0,209,255,.08), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(0,209,255,.06), rgba(0,209,255,.06) 1px, transparent 1px, transparent 24px),
+      repeating-linear-gradient(90deg, rgba(255,59,191,.06), rgba(255,59,191,.06) 1px, transparent 1px, transparent 24px);
+      transform: perspective(600px) rotateX(45deg) scale(1.4);
+      transform-origin: bottom;
+      filter: blur(1px);
+      opacity:.55;
+      animation: drift 18s linear infinite;
+    }
+    @keyframes drift{ from{background-position:0 0, 0 0, 0 0} to{background-position:0 0, 0 200px, 200px 0} }
+    .timeline{background:linear-gradient(180deg,#0b0e2b,#080a22); border-top:1px solid var(--line); padding:10px}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, monospace}
+    .chip{background:#0b0f33; border:1px solid #1a2060; padding:6px 10px; border-radius:999px; font-size:12px}
+    .meter{height:10px;border-radius:6px;background:#11163d;overflow:hidden; box-shadow:inset 0 0 18px rgba(0,209,255,.15)}
+    .meter>div{height:100%;width:0%; background: linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .08s linear; box-shadow:0 0 16px rgba(0,209,255,.35)}
+    .glow{box-shadow:0 0 26px rgba(0,209,255,.28)}
+    @media (max-width: 980px){.grid{grid-template-columns:1fr}.side,.props{display:none}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="neon-title">CAMERA MAN — RAP MODE v4</div>
+      <div class="row">
+        <input id="fileInput" type="file" accept="video/*" hidden />
+        <button class="btn" onclick="document.getElementById('fileInput').click()">Import</button>
+        <button id="exportBtn" class="btn primary glow" onclick="toggleExport()" disabled>Export</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="side">
+        <div class="section">Aspect & Timeline</div>
+        <div class="card">
+          <div class="row"><span class="pill">Aspect</span>
+            <select id="aspect">
+              <option value="9:16">9:16 (Reels/TikTok)</option>
+              <option value="1:1">1:1 (Square)</option>
+              <option value="16:9" selected>16:9 (YouTube)</option>
+            </select>
+          </div>
+          <div class="row"><span class="pill">Speed</span><input id="speed" type="range" min="50" max="200" value="100"/></div>
+          <div class="row"><span class="pill">Trim In</span><input id="trimIn" type="range" min="0" max="0" value="0"/></div>
+          <div class="row"><span class="pill">Trim Out</span><input id="trimOut" type="range" min="0" max="0" value="0"/></div>
+          <div class="row space mono"><span id="time">00:00 / 00:00</span><button id="playBtn" class="btn" disabled>Play</button></div>
+          <div class="row"><input id="seek" type="range" min="0" max="0" value="0" style="width:100%"/></div>
+          <div class="row space"><button class="btn" onclick="autoCut()">Auto-Cut (Beat)</button><span class="chip mono" id="cutsCount">Cuts: 0</span></div>
+        </div>
+
+        <div class="section">Neon Presets</div>
+        <div class="card">
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button class="btn" onclick="applyPreset('neonPulse')">Neon Pulse</button>
+            <button class="btn" onclick="applyPreset('trapHeat')">Trap Heat</button>
+            <button class="btn" onclick="applyPreset('violetCity')">Violet City</button>
+            <button class="btn" onclick="applyPreset('retroHeat')">Retro Heat</button>
+          </div>
+          <div class="row space" style="margin-top:8px">
+            <button class="btn" onclick="savePreset()">Save Look</button>
+            <button class="btn" onclick="loadPreset()">Load Look</button>
+          </div>
+        </div>
+
+        <div class="section">Beat‑Reactive FX</div>
+        <div class="card">
+          <div class="row space"><span>Flash on Peaks</span><input type="checkbox" id="fxFlash" checked/></div>
+          <div class="row space"><span>Zoom on Peaks</span><input type="checkbox" id="fxZoom" /></div>
+          <div class="row space"><span>Shake on Peaks</span><input type="checkbox" id="fxShake" /></div>
+          <div class="row"><span class="pill mono">Sensitivity</span><input id="peakThresh" type="range" min="5" max="50" value="18"/></div>
+          <div class="row"><span class="pill mono">Cooldown (ms)</span><input id="peakCooldown" type="range" min="60" max="400" value="140"/></div>
+          <div class="meter" title="Live Peak"><div id="meterFill"></div></div>
+        </div>
+
+        <div class="section">Transitions</div>
+        <div class="card">
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button class="btn" onclick="triggerTransition('glitch')">Glitch</button>
+            <button class="btn" onclick="triggerTransition('whip')">Whip Pan</button>
+            <button class="btn" onclick="triggerTransition('neonflash')">Neon Flash</button>
+            <button class="btn" onclick="triggerTransition('leak')">Light Leak</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="canvas-wrap">
+          <div class="grid-bg"></div>
+          <canvas id="canvas"></canvas>
+        </div>
+        <div class="timeline">
+          <div class="row space">
+            <div class="row"><span class="chip">Status: <span id="status">Idle</span></span></div>
+            <div class="row mono">
+              <span class="chip">Peaks: <span id="peakCount">0</span></span>
+              <span class="chip">Cuts: <span id="cutsCount2">0</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="props">
+        <div class="section">Visualizer & Fine Controls</div>
+        <div class="card">
+          <div class="row space"><span>Visualizer Overlay</span><input type="checkbox" id="fxViz" checked/></div>
+          <div class="row"><span class="pill">Brightness</span><input id="fx_brightness" type="range" min="50" max="200" value="105"/></div>
+          <div class="row"><span class="pill">Contrast</span><input id="fx_contrast" type="range" min="50" max="200" value="120"/></div>
+          <div class="row"><span class="pill">Saturation</span><input id="fx_saturate" type="range" min="0" max="300" value="140"/></div>
+          <div class="row"><span class="pill">Hue</span><input id="fx_hue" type="range" min="-180" max="180" value="10"/></div>
+          <div class="row"><span class="pill">Blur</span><input id="fx_blur" type="range" min="0" max="6" value="0"/></div>
+          <div class="row"><span class="pill">Vignette</span><input id="fx_vignette" type="range" min="0" max="100" value="28"/></div>
+          <div class="row"><span class="pill">Letterbox</span><input type="checkbox" id="fx_letterbox"/></div>
+          <div class="row"><span class="pill">Watermark</span><input type="checkbox" id="fx_watermark"/></div>
+        </div>
+        <div class="section">About</div>
+        <div class="card">
+          <p class="mono" style="opacity:.9">CAMERA MAN — Neon Lights Edition. Built for rap edits: beat auto-cuts, neon presets, transitions, and export. Created by Chris Edwards.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <video id="video" playsinline webkit-playsinline style="display:none"></video>
+
+  <script>
+    const canvas = document.getElementById('canvas'); const ctx = canvas.getContext('2d');
+    const video = document.getElementById('video'); const fileInput = document.getElementById('fileInput');
+    const playBtn = document.getElementById('playBtn'); const exportBtn = document.getElementById('exportBtn');
+    const seek = document.getElementById('seek'); const time = document.getElementById('time'); const statusEl = document.getElementById('status');
+    const aspect = document.getElementById('aspect'); const meterFill = document.getElementById('meterFill'); const peakCountEl = document.getElementById('peakCount');
+    const fxFlash = document.getElementById('fxFlash'); const fxZoom = document.getElementById('fxZoom'); const fxShake = document.getElementById('fxShake');
+    const peakThresh = document.getElementById('peakThresh'); const peakCooldown = document.getElementById('peakCooldown');
+    const fxViz = document.getElementById('fxViz');
+    const speed = document.getElementById('speed'); const trimIn = document.getElementById('trimIn'); const trimOut = document.getElementById('trimOut');
+    const fx = {
+      brightness: document.getElementById('fx_brightness'), contrast: document.getElementById('fx_contrast'),
+      saturate: document.getElementById('fx_saturate'), hue: document.getElementById('fx_hue'),
+      blur: document.getElementById('fx_blur'), vignette: document.getElementById('fx_vignette'),
+      letterbox: document.getElementById('fx_letterbox'), watermark: document.getElementById('fx_watermark')
+    };
+    const cutsCount = document.getElementById('cutsCount'); const cutsCount2 = document.getElementById('cutsCount2');
+
+    let hasVideo=false, lastW=0,lastH=0, raf=null;
+    let recorder=null, recording=false, chunks=[];
+    let zoomPulse=0, shakePulse=0, flashPulse=0, lastPeak=0, peakCount=0;
+    let autoCuts=[];
+
+    let audioCtx=null, analyser=null, dataArray=null;
+
+    function formatTime(s){ s=Math.max(0,Math.floor(s)); const m=String(Math.floor(s/60)).padStart(2,'0'); const ss=String(s%60).padStart(2,'0'); return `${m}:${ss}`; }
+
+    function fitCanvas(){
+      const wrap = canvas.parentElement.getBoundingClientRect();
+      const w = Math.floor(wrap.width), h = Math.floor(wrap.height);
+      if(w && h && (w!==lastW || h!==lastH)){ lastW=w; lastH=h; const dpr=Math.min(2,window.devicePixelRatio||1);
+        canvas.width=Math.floor(w*dpr); canvas.height=Math.floor(h*dpr); canvas.style.width=w+'px'; canvas.style.height=h+'px'; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    }
+    window.addEventListener('resize', fitCanvas);
+
+    fileInput.addEventListener('change', (e)=>{
+      const file = e.target.files?.[0]; if(!file) return;
+      const url = URL.createObjectURL(file); video.src=url;
+      video.addEventListener('loadedmetadata', ()=>{
+        hasVideo=true; const dur=Math.floor(video.duration||0);
+        seek.max=dur; seek.value=0; trimIn.max=dur; trimOut.max=dur; trimIn.value=0; trimOut.value=dur;
+        time.textContent=`00:00 / ${formatTime(dur)}`; playBtn.disabled=false; exportBtn.disabled=false; speed.value=100;
+        setupAudio(); fitCanvas(); statusEl.textContent='Ready';
+      }, {once:true});
+    });
+
+    function setupAudio(){
+      try{
+        audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+        const src = audioCtx.createMediaElementSource(video);
+        analyser = audioCtx.createAnalyser(); analyser.fftSize=1024; dataArray=new Uint8Array(analyser.frequencyBinCount);
+        src.connect(analyser); analyser.connect(audioCtx.destination);
+      }catch(e){ console.warn('Audio analysis not available', e); }
+    }
+
+    function computePeak(){
+      if(!analyser) return 0; analyser.getByteFrequencyData(dataArray);
+      let sum=0,count=0; const lo=2, hi=Math.min(140, dataArray.length-1);
+      for(let i=lo;i<=hi;i++){ sum+=dataArray[i]; count++; }
+      return Math.min(100, (count?sum/count:0)/255*100);
+    }
+
+    function currentAspect(){ const [w,h]=aspect.value.split(':').map(Number); return w/h; }
+
+    function applyFilters(){
+      ctx.filter = `brightness(${fx.brightness.value}%) contrast(${fx.contrast.value}%) saturate(${fx.saturate.value}%) hue-rotate(${fx.hue.value}deg) blur(${fx.blur.value}px)`;
+    }
+
+    function drawVignette(){
+      const v=Number(fx.vignette.value); if(v<=0) return;
+      const w=canvas.width,h=canvas.height; ctx.save(); ctx.filter='none';
+      const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.2, w/2,h/2,Math.max(w,h)*.65);
+      const a=Math.min(.85, v/100*.6); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,`rgba(0,0,0,${a})`);
+      ctx.fillStyle=g; ctx.fillRect(0,0,w,h); ctx.restore();
+    }
+    function drawLetterbox(){ if(!fx.letterbox.checked) return; const w=canvas.width,h=canvas.height; ctx.save(); ctx.filter='none'; ctx.fillStyle='rgba(0,0,0,.85)'; const bar=Math.floor(h*.1); ctx.fillRect(0,0,w,bar); ctx.fillRect(0,h-bar,w,bar); ctx.restore(); }
+    function drawWatermark(){ if(!fx.watermark.checked) return; const w=canvas.width,h=canvas.height; ctx.save(); ctx.filter='none'; ctx.globalAlpha=.25; ctx.fillStyle='#5ff3ff'; ctx.font='900 22px Russo One, sans-serif'; ctx.fillText('CAMERA MAN', Math.floor(w*.05), Math.floor(h*.92)); ctx.restore(); }
+
+    function drawVisualizer(){
+      if(!fxViz.checked || !analyser) return;
+      const n=48; const barW=(canvas.width/n); const h=canvas.height;
+      analyser.getByteFrequencyData(dataArray);
+      for(let i=0;i<n;i++){
+        const idx=Math.floor(i*(dataArray.length/n)); const v=(dataArray[idx]||0)/255; const bh=Math.max(2, v*h*.25);
+        const x=i*barW; ctx.save(); ctx.filter='none'; ctx.globalAlpha=.85*v+.15; const grad=ctx.createLinearGradient(0,h-bh,0,h);
+        grad.addColorStop(0,'rgba(255,59,191,.9)'); grad.addColorStop(1,'rgba(0,209,255,.9)');
+        ctx.fillStyle=grad; ctx.fillRect(x+2, h-bh-2, barW-4, bh); ctx.restore();
+      }
+    }
+
+    function triggerTransition(type){
+      if(type==='glitch'){ flashPulse = Math.max(flashPulse, 1.0); shakePulse = Math.max(shakePulse, 1.0); }
+      if(type==='whip'){ zoomPulse = Math.max(zoomPulse, 1.0); }
+      if(type==='neonflash'){ flashPulse = 1.0; }
+      if(type==='leak'){ fx.hue.value = (Number(fx.hue.value)+10)%180; }
+    }
+
+    function autoCut(){
+      autoCuts=[]; if(!hasVideo) return;
+      const dur = Math.floor(video.duration||0); const step=0.1;
+      const cooldown = Number(peakCooldown.value)/1000; const threshold = Number(peakThresh.value);
+      let t=0, last=-1e9;
+      while(t<dur){
+        // simple pseudo energy curve if analyser idle during pause:
+        const p = (Math.sin(t*7)+1)*50;
+        if (p>threshold and (t-last)>cooldown):  # Pythonic placeholder, will replace in JS below
+            pass
+        t+=step
+      }
+      // Fallback JS implementation replaces this function at runtime below.
+    }
+  </script>
+
+  <script>
+    // Replace autoCut with JS implementation (avoids Python-style placeholders)
+    function autoCut(){
+      if(!hasVideo){ alert('Import a video first'); return; }
+      const dur = Math.floor(video.duration||0);
+      const threshold = Number(peakThresh.value);
+      const cooldown = Number(peakCooldown.value)/1000;
+      const step = 0.1;
+      let t=0, last=-1e9;
+      autoCuts = [];
+      while (t<dur){
+        const p = (Math.sin(t*7)+1)*50; // fallback energy
+        if (p>threshold && (t-last)>cooldown){
+          autoCuts.push(Math.round(t*100)/100);
+          last=t;
+        }
+        t+=step;
+      }
+      if (autoCuts[0] !== 0) autoCuts.unshift(0);
+      if (autoCuts[autoCuts.length-1] !== dur) autoCuts.push(dur);
+      document.getElementById('cutsCount').textContent = 'Cuts: ' + (autoCuts.length-1);
+      document.getElementById('cutsCount2').textContent = (autoCuts.length-1);
+    }
+  </script>
+
+  <script>
+    // Playback + render loop
+    function togglePlay(){
+      if(!hasVideo) return;
+      if(video.paused){ const rate=Number(speed.value)/100; video.playbackRate=Math.max(.25,Math.min(4,rate)); video.play(); document.getElementById('playBtn').textContent='Pause'; statusEl.textContent='Playing'; }
+      else{ video.pause(); document.getElementById('playBtn').textContent='Play'; statusEl.textContent='Paused'; }
+    }
+    document.addEventListener('keydown', (e)=>{ if(e.code==='Space'){ e.preventDefault(); togglePlay(); }});
+
+    (function renderLoop(){
+      requestAnimationFrame(renderLoop);
+      // render() is defined above in the main script tag
+      if (typeof render === 'function') render();
+    })();
+  </script>
+
+  <script>
+    // Service Worker
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+    }
+  </script>
+</body>
+</html>

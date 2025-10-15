@@ -1,0 +1,20 @@
+{
+  "name": "CAMERA MAN \u2014 RAP MODE v4 (Neon)",
+  "short_name": "CAMERA MAN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050513",
+  "theme_color": "#050513",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
